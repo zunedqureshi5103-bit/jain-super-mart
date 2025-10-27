@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jain Super Mart</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React 18 (UMD) + Babel for inline JSX -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-zinc-50">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useMemo, useEffect, useState } = React;
+    const cls = (...c) => c.filter(Boolean).join(" ");
+    const ₹ = (n) => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
+
+    // ---------------- CATEGORIES (No fridge items) ----------------
+    const CATEGORIES = [
+      "All",
+      "Tea & Drinks",
+      "Staples",
+      "Spices",
+      "Packaged Food",
+      "Snacks",
+      "Home & Personal Care",
+      "Health Drinks"
+    ];
+
+    // ---------------- PRODUCTS (curated kirana list) ----------------
+    // NOTE: You can safely add/remove items later—no vegetables/milk here.
+    const PRODUCTS = [
+      // Tea & Drinks
+      {id:"tea-500g", name:"Black Tea 500g", price:239, mrp:280, unit:"500 g", category:"Tea & Drinks", rating:4.6, img:"https://images.unsplash.com/photo-1517701604599-bb29b565090c?q=80&w=1200&auto=format&fit=crop"},
+      {id:"green-tea-100", name:"Green Tea Bags (100)", price:189, mrp:220, unit:"100 bags", category:"Tea & Drinks", rating:4.4, img:"https://images.unsplash.com/photo-1518977676601-b53f82aba655?q=80&w=1200&auto=format&fit=crop"},
+      {id:"coffee-200g", name:"Instant Coffee 200g", price:275, mrp:320, unit:"200 g", category:"Tea & Drinks", rating:4.5, img:"https://images.unsplash.com/photo-1507133750040-4a8f57021524?q=80&w=1200&auto=format&fit=crop"},
+      {id:"honey-500g", name:"Pure Honey 500g", price:299, mrp:349, unit:"500 g", category:"Tea & Drinks", rating:4.6, img:"https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1200&auto=format&fit=crop"},
+
+      // Health Drinks
+      {id:"boost-500g", name:"Boost Health Drink 500g", price:349, mrp:399, unit:"500 g", category:"Health Drinks", rating:4.7, img:"https://images.unsplash.com/photo-1615484477778-64d45b4ecbb3?q=80&w=1200&auto=format&fit=crop"},
+      {id:"bournvita-750g", name:"Bournvita 750g", price:499, mrp:565, unit:"750 g", category:"Health Drinks", rating:4.6, img:"https://images.unsplash.com/photo-1615485925350-67b1a47c1719?q=80&w=1200&auto=format&fit=crop"},
+
+      // Staples
+      {id:"atta-5kg", name:"Whole Wheat Atta 5kg", price:239, mrp:285, unit:"5 kg", category:"Staples", rating:4.6, img:"https://images.unsplash.com/photo-1542834369-f10ebf06d3cb?q=80&w=1200&auto=format&fit=crop"},
+      {id:"rice-5kg", name:"Basmati Rice 5kg", price:449, mrp:520, unit:"5 kg", category:"Staples", rating:4.6, img:"https://images.unsplash.com/photo-1595981267035-7b04ca84a82d?q=80&w=1200&auto=format&fit=crop"},
+      {id:"sugar-1kg", name:"Sugar 1kg", price:52, mrp:60, unit:"1 kg", category:"Staples", rating:4.3, img:"https://images.unsplash.com/photo-1505576399279-565b52d4ac71?q=80&w=1200&auto=format&fit=crop"},
+      {id:"salt-1kg", name:"Iodized Salt 1kg", price:20, mrp:25, unit:"1 kg", category:"Staples", rating:4.5, img:"https://images.unsplash.com/photo-1519681399212-b4b6c1f0b4b0?q=80&w=1200&auto=format&fit=crop"},
+      {id:"toor-dal-1kg", name:"Toor Dal 1kg", price:139, mrp:165, unit:"1 kg", category:"Staples", rating:4.5, img:"https://images.unsplash.com/photo-1596040033229-a9821ebd0583?q=80&w=1200&auto=format&fit=crop"},
+      {id:"moong-dal-1kg", name:"Moong Dal 1kg", price:129, mrp:155, unit:"1 kg", category:"Staples", rating:4.5, img:"https://images.unsplash.com/photo-1596040033229-a9821ebd0583?q=80&w=1200&auto=format&fit=crop"},
+      {id:"chana-dal-1kg", name:"Chana Dal 1kg", price:115, mrp:140, unit:"1 kg", category:"Staples", rating:4.4, img:"https://images.unsplash.com/photo-1596040033229-a9821ebd0583?q=80&w=1200&auto=format&fit=crop"},
+      {id:"oil-sunflower-1l", name:"Sunflower Oil 1L", price:139, mrp:165, unit:"1 L", category:"Staples", rating:4.4, img:"https://images.unsplash.com/photo-1510626176961-4b57d4fbad03?q=80&w=1200&auto=format&fit=crop"},
+      {id:"oil-mustard-1l", name:"Mustard Oil 1L", price:165, mrp:189, unit:"1 L", category:"Staples", rating:4.4, img:"https://images.unsplash.com/photo-1510626176961-4b57d4fbad03?q=80&w=1200&auto=format&fit=crop"},
+      {id:"oil-refined-1l", name:"Refined Oil 1L", price:135, mrp:160, unit:"1 L", category:"Staples", rating:4.3, img:"https://images.unsplash.com/photo-1510626176961-4b57d4fbad03?q=80&w=1200&auto=format&fit=crop"},
+      {id:"poha-1kg", name:"Poha 1kg", price:85, mrp:99, unit:"1 kg", category:"Staples", rating:4.3, img:"https://images.unsplash.com/photo-1601050690597-9b58c3d9ad38?q=80&w=1200&auto=format&fit=crop"},
+      {id:"suji-1kg", name:"Suji 1kg", price:68, mrp:85, unit:"1 kg", category:"Staples", rating:4.3, img:"https://images.unsplash.com/photo-1601050690597-9b58c3d9ad38?q=80&w=1200&auto=format&fit=crop"},
+      {id:"besan-1kg", name:"Besan 1kg", price:95, mrp:120, unit:"1 kg", category:"Staples", rating:4.4, img:"https://images.unsplash.com/photo-1601050690597-9b58c3d9ad38?q=80&w=1200&auto=format&fit=crop"},
+
+      // Spices
+      {id:"jeera-200g", name:"Jeera 200g", price:110, mrp:135, unit:"200 g", category:"Spices", rating:4.6, img:"https://images.unsplash.com/photo-1615484477778-64d45b4ecbb3?q=80&w=1200&auto=format&fit=crop"},
+      {id:"saunf-200g", name:"Saunf 200g", price:95, mrp:120, unit:"200 g", category:"Spices", rating:4.5, img:"https://images.unsplash.com/photo-1615484477778-64d45b4ecbb3?q=80&w=1200&auto=format&fit=crop"},
+      {id:"kali-mirch-100g", name:"Kali Mirch 100g", price:125, mrp:150, unit:"100 g", category:"Spices", rating:4.5, img:"https://images.unsplash.com/photo-1547517023-7ca0c162f816?q=80&w=1200&auto=format&fit=crop"},
+      {id:"haldi-200g", name:"Haldi Powder 200g", price:65, mrp:80, unit:"200 g", category:"Spices", rating:4.6, img:"https://images.unsplash.com/photo-1625944521037-8c3b5b0f7c46?q=80&w=1200&auto=format&fit=crop"},
+      {id:"mirchi-200g", name:"Red Chilli Powder 200g", price:85, mrp:105, unit:"200 g", category:"Spices", rating:4.6, img:"https://images.unsplash.com/photo-1625944521037-8c3b5b0f7c46?q=80&w=1200&auto=format&fit=crop"},
+      {id:"garam-100g", name:"Garam Masala 100g", price:95, mrp:120, unit:"100 g", category:"Spices", rating:4.5, img:"https://images.unsplash.com/photo-1625944521037-8c3b5b0f7c46?q=80&w=1200&auto=format&fit=crop"},
+      {id:"dhania-200g", name:"Dhania Powder 200g", price:75, mrp:95, unit:"200 g", category:"Spices", rating:4.5, img:"https://images.unsplash.com/photo-1625944521037-8c3b5b0f7c46?q=80&w=1200&auto=format&fit=crop"},
+      {id:"ajwain-100g", name:"Ajwain 100g", price:55, mrp:70, unit:"100 g", category:"Spices", rating:4.4, img:"https://images.unsplash.com/photo-1615484477778-64d45b4ecbb3?q=80&w=1200&auto=format&fit=crop"},
+      {id:"hing-50g", name:"Hing 50g", price:129, mrp:160, unit:"50 g", category:"Spices", rating:4.4, img:"https://images.unsplash.com/photo-1615484477778-64d45b4ecbb3?q=80&w=1200&auto=format&fit=crop"},
+
+      // Packaged Food
+      {id:"maggi-12", name:"Maggi (12 pack)", price:168, mrp:180, unit:"12 x 70 g", category:"Packaged Food", rating:4.7, img:"https://images.unsplash.com/photo-1625944520229-31a4cc19c7ec?q=80&w=1200&auto=format&fit=crop"},
+      {id:"pasta-500g", name:"Pasta 500g", price:99, mrp:120, unit:"500 g", category:"Packaged Food", rating:4.4, img:"https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?q=80&w=1200&auto=format&fit=crop"},
+      {id:"ketchup-1kg", name:"Tomato Ketchup 1kg", price:139, mrp:160, unit:"1 kg", category:"Packaged Food", rating:4.5, img:"https://images.unsplash.com/photo-1526318472351-c75fcf070305?q=80&w=1200&auto=format&fit=crop"},
+      {id:"pickle-500g", name:"Mixed Pickle 500g", price:115, mrp:140, unit:"500 g", category:"Packaged Food", rating:4.4, img:"https://images.unsplash.com/photo-1585238342020-96629f7f78f9?q=80&w=1200&auto=format&fit=crop"},
+
+      // Snacks
+      {id:"biscuits-parleg", name:"Parle-G 800g", price:90, mrp:100, unit:"800 g", category:"Snacks", rating:4.6, img:"https://images.unsplash.com/photo-1625944520229-31a4cc19c7ec?q=80&w=1200&auto=format&fit=crop"},
+      {id:"biscuits-marie", name:"Marie Biscuits 300g", price:39, mrp:45, unit:"300 g", category:"Snacks", rating:4.4, img:"https://images.unsplash.com/photo-1625944520229-31a4cc19c7ec?q=80&w=1200&auto=format&fit=crop"},
+      {id:"goodday-600g", name:"Good Day 600g", price:125, mrp:150, unit:"600 g", category:"Snacks", rating:4.4, img:"https://images.unsplash.com/photo-1625944520229-31a4cc19c7ec?q=80&w=1200&auto=format&fit=crop"},
+      {id:"chips-lays", name:"Chips (Lay’s) 90g", price:30, mrp:35, unit:"90 g", category:"Snacks", rating:4.3, img:"https://images.unsplash.com/photo-1541599188778-cdc73298e8f8?q=80&w=1200&auto=format&fit=crop"},
+      {id:"namkeen-bhujia", name:"Bhujia Sev 400g", price:79, mrp:95, unit:"400 g", category:"Snacks", rating:4.5, img:"https://images.unsplash.com/photo-1625944521037-8c3b5b0f7c46?q=80&w=1200&auto=format&fit=crop"},
+
+      // Home & Personal Care
+      {id:"detergent-1kg", name:"Detergent Powder 1kg", price:95, mrp:120, unit:"1 kg", category:"Home & Personal Care", rating:4.4, img:"https://images.unsplash.com/photo-1581578731548-c64695cc6952?q=80&w=1200&auto=format&fit=crop"},
+      {id:"dishwash-500ml", name:"Dishwash Liquid 500ml", price:89, mrp:110, unit:"500 ml", category:"Home & Personal Care", rating:4.4, img:"https://images.unsplash.com/photo-1592407925373-747e40e5c31c?q=80&w=1200&auto=format&fit=crop"},
+      {id:"phenyl-1l", name:"Floor Cleaner 1L", price:120, mrp:145, unit:"1 L", category:"Home & Personal Care", rating:4.3, img:"https://images.unsplash.com/photo-1615485737651-9f17b5d0f8d0?q=80&w=1200&auto=format&fit=crop"},
+      {id:"soap-4pk", name:"Bath Soap (Pack of 4)", price:129, mrp:160, unit:"4 x 100 g", category:"Home & Personal Care", rating:4.3, img:"https://images.unsplash.com/photo-1616933066474-b04fc0719096?q=80&w=1200&auto=format&fit=crop"},
+      {id:"shampoo-340ml", name:"Shampoo 340ml", price:199, mrp:240, unit:"340 ml", category:"Home & Personal Care", rating:4.3, img:"https://images.unsplash.com/photo-1596464716121-e94a8ea4b534?q=80&w=1200&auto=format&fit=crop"},
+      {id:"toothpaste-200g", name:"Toothpaste 200g", price:110, mrp:130, unit:"200 g", category:"Home & Personal Care", rating:4.4, img:"https://images.unsplash.com/photo-1622206151228-3f9c3a1e3c80?q=80&w=1200&auto=format&fit=crop"},
+      {id:"deo-150ml", name:"Deodorant 150ml", price:199, mrp:249, unit:"150 ml", category:"Home & Personal Care", rating:4.2, img:"https://images.unsplash.com/photo-1519669556878-63bdad8a1a25?q=80&w=1200&auto=format&fit=crop"},
+      {id:"pads-regular", name:"Sanitary Pads (Regular)", price:95, mrp:120, unit:"Pack", category:"Home & Personal Care", rating:4.6, img:"https://images.unsplash.com/photo-1584704798670-6b3a2a3f0b0a?q=80&w=1200&auto=format&fit=crop"},
+      {id:"tissue-2pk", name:"Tissue Paper (2 Pack)", price:65, mrp:80, unit:"2 rolls", category:"Home & Personal Care", rating:4.3, img:"https://images.unsplash.com/photo-1581579188871-c39b98b44e67?q=80&w=1200&auto=format&fit=crop"},
+      {id:"matchbox-10", name:"Matchbox (10 pack)", price:20, mrp:25, unit:"10 boxes", category:"Home & Personal Care", rating:4.2, img:"https://images.unsplash.com/photo-1546549039-49b7f0c2ee3b?q=80&w=1200&auto=format&fit=crop"},
+    ];
+
+    // ---------------- Cart (localStorage) ----------------
+    const loadCart = () => { try { return JSON.parse(localStorage.getItem("gcart") || "{}"); } catch { return {}; } };
+    const saveCart = (c) => localStorage.setItem("gcart", JSON.stringify(c));
+
+    function Row({label, value, muted}) {
+      return (
+        <div className={cls("flex items-center", muted && "text-zinc-500")}>
+          <div className="flex-1">{label}</div>
+          <div>{value}</div>
+        </div>
+      );
+    }
+
+    function App(){
+      const [query, setQuery] = useState("");
+      const [cat, setCat] = useState("All");
+      const [sort, setSort] = useState("reco");
+      const [cart, setCart] = useState(() => loadCart());
+      const [promo, setPromo] = useState("");
+      const [checkout, setCheckout] = useState(false);
+
+      useEffect(()=>saveCart(cart),[cart]);
+
+      const filtered = useMemo(()=>{
+        let L = PRODUCTS.filter(p =>
+          (cat==="All" || p.category===cat) &&
+          (`${p.name} ${p.category}`.toLowerCase().includes(query.toLowerCase()))
+        );
+        if (sort==="price-asc") L.sort((a,b)=>a.price-b.price);
+        if (sort==="price-desc") L.sort((a,b)=>b.price-a.price);
+        if (sort==="rating-desc") L.sort((a,b)=>b.rating-a.rating);
+        return L;
+      },[query,cat,sort]);
+
+      const items = useMemo(()=>{
+        return Object.entries(cart).map(([id,qty])=>{
+          const p = PRODUCTS.find(x=>x.id===id);
+          return p? {...p, qty, line: p.price*qty } : null;
+        }).filter(Boolean);
+      },[cart]);
+      const subtotal = items.reduce((s,i)=>s+i.line,0);
+      const discount = promo.trim().toUpperCase()==="SAVE20" && subtotal>=499 ? 20 :
+                       promo.trim().toUpperCase()==="BOOST10" ? Math.min(30, subtotal*0.05) : 0;
+      const delivery = subtotal>699?0:(subtotal?29:0);
+      const total = Math.max(0, subtotal - discount) + delivery;
+
+      const add = (id)=> setCart(c=>({...c, [id]:(c[id]||0)+1}));
+      const sub = (id)=> setCart(c=>{ const n={...c}; n[id]=Math.max(0,(n[id]||0)-1); if(!n[id]) delete n[id]; return n; });
+      const remove = (id)=> setCart(c=>{ const n={...c}; delete n[id]; return n; });
+      const clear = ()=> setCart({});
+
+      return (
+        <div className="min-h-screen">
+          <header className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-zinc-200">
+            <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
+              <div className="font-bold text-xl">Jain Super Mart</div>
+              <input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="Search: tea, maggi, oil, jeera…"
+                     className="ml-auto w-full sm:w-96 px-3 py-2 rounded-xl border border-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <select value={cat} onChange={(e)=>setCat(e.target.value)} className="px-3 py-2 rounded-xl border border-zinc-300">
+                {CATEGORIES.map(c=><option key={c}>{c}</option>)}
+              </select>
+              <select value={sort} onChange={(e)=>setSort(e.target.value)} className="px-3 py-2 rounded-xl border border-zinc-300">
+                <option value="reco">Recommended</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="rating-desc">Rating: High to Low</option>
+              </select>
+            </div>
+          </header>
+
+          <main className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Products */}
+            <section className="lg:col-span-2">
+              <h2 className="text-lg font-semibold mb-3">{cat==="All"?"All Items":cat}</h2>
+              {filtered.length===0 ? (
+                <div className="p-8 border rounded-2xl bg-white text-center">No items found. Try another search.</div>
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {filtered.map(p=>(
+                    <article key={p.id} className="group border rounded-2xl bg-white overflow-hidden hover:shadow-sm">
+                      <div className="aspect-[4/3] overflow-hidden">
+                        <img src={p.img} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition" />
+                      </div>
+                      <div className="p-3">
+                        <div className="text-xs text-emerald-600 font-medium">{p.category}</div>
+                        <h3 className="font-semibold leading-snug">{p.name}</h3>
+                        <div className="text-[11px] text-zinc-500 mb-1">{p.unit} • ★ {p.rating}</div>
+                        <div className="flex items-baseline gap-2">
+                          <div className="text-lg font-bold">{₹(p.price)}</div>
+                          <div className="text-xs line-through text-zinc-400">{₹(p.mrp)}</div>
+                        </div>
+                        <div className="mt-2 flex gap-2">
+                          {(cart[p.id]||0)===0 ? (
+                            <button onClick={()=>add(p.id)} className="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-medium hover:bg-emerald-700">Add</button>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <button onClick={()=>sub(p.id)} className="px-3 py-1 rounded-xl border">-</button>
+                              <div className="min-w-8 text-center font-medium">{cart[p.id]}</div>
+                              <button onClick={()=>add(p.id)} className="px-3 py-1 rounded-xl border">+</button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Cart */}
+            <aside className="lg:col-span-1">
+              <div className="border rounded-3xl bg-white overflow-hidden">
+                <div className="px-4 py-3 border-b flex items-center gap-2">
+                  <span className="font-semibold">Cart</span>
+                  <span className="ml-auto text-xs text-zinc-500">{Object.keys(cart).length} items</span>
+                </div>
+
+                {Object.keys(cart).length===0 ? (
+                  <div className="p-6 text-sm text-zinc-500">Your cart is empty. Add tea, maggi, oil…</div>
+                ) : (
+                  <>
+                    <ul className="divide-y">
+                      {Object.entries(cart).map(([id, qty])=>{
+                        const it = PRODUCTS.find(x=>x.id===id);
+                        if(!it) return null;
+                        return (
+                          <li key={id} className="px-4 py-3 flex gap-3 items-center">
+                            <img src={it.img} className="w-12 h-12 rounded-lg object-cover" alt="" />
+                            <div className="flex-1">
+                              <div className="text-sm font-medium leading-tight">{it.name}</div>
+                              <div className="text-[11px] text-zinc-500">{it.unit}</div>
+                              <div className="mt-1 flex items-center gap-2">
+                                <button onClick={()=>sub(id)} className="px-2 rounded-lg border">-</button>
+                                <div className="w-6 text-center text-sm">{qty}</div>
+                                <button onClick={()=>add(id)} className="px-2 rounded-lg border">+</button>
+                                <button onClick={()=>remove(id)} className="ml-2 text-xs text-red-600">Remove</button>
+                              </div>
+                            </div>
+                            <div className="font-semibold text-sm">{₹(it.price*qty)}</div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    <div className="px-4 py-3 border-t space-y-3">
+                      <div className="flex gap-2">
+                        <input value={promo} onChange={e=>setPromo(e.target.value)} placeholder="Promo code (SAVE20 / BOOST10)" className="flex-1 px-3 py-2 rounded-xl border" />
+                        <button onClick={()=>setPromo(promo.trim())} className="px-3 py-2 rounded-xl border">Apply</button>
+                        <button onClick={clear} className="px-3 py-2 rounded-xl border">Clear</button>
+                      </div>
+                      <div className="text-sm space-y-1">
+                        <Row label="Subtotal" value={₹(subtotal)} />
+                        <Row label="Discount" value={discount?`- ${₹(discount)}`:₹(0)} muted />
+                        <Row label="Delivery" value={delivery?₹(delivery):"FREE"} muted />
+                        <div className="h-px bg-zinc-200 my-2" />
+                        <Row label={<span className="font-semibold">Total</span>} value={<span className="font-semibold">{₹(total)}</span>} />
+                      </div>
+                      <button disabled={!items.length} onClick={()=>setCheckout(true)} className={cls("w-full py-3 rounded-2xl font-semibold", items.length?"bg-emerald-600 text-white hover:bg-emerald-700":"bg-zinc-200 text-zinc-500")}>
+                        Proceed to Checkout
+                      </button>
+                      <p className="text-[11px] text-zinc-500">Free delivery on orders above ₹699. (No refrigerator items.)</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </aside>
+          </main>
+
+          <footer className="max-w-7xl mx-auto px-4 py-10 text-xs text-zinc-500">
+            © <span id="y"></span> Jain Super Mart • Demo store
+            <script>document.getElementById('y').textContent = new Date().getFullYear();</script>
+          </footer>
+
+          {checkout && (
+            <div className="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center p-4" onClick={()=>setCheckout(false)}>
+              <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-xl" onClick={(e)=>e.stopPropagation()}>
+                <h3 className="text-lg font-semibold mb-2">Checkout (Demo)</h3>
+                <p className="text-sm text-zinc-600 mb-4">Front-end only. Add address & payment later.</p>
+                <Row label="Items" value={Object.keys(cart).length} />
+                <Row label="Payable" value={₹(total)} />
+                <button onClick={()=>setCheckout(false)} className="mt-4 w-full py-3 rounded-2xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700">Finish</button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+  </script>
+</body>
+</html>
